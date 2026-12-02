@@ -161,6 +161,7 @@ python tools/make_backdrop.py <mod folder>
 - **Exit.** Any key, click, wheel turn or mouse movement of more than 10 pixels closes it.
 - **Switches.** `/s` or nothing runs it, `/p <hwnd>` draws in the preview box of Screen Saver Settings, `/c` says there are no settings.
 - No banner, code panel or draw mode.
+- **One file per scene.** The file's own name picks the scenes: `TerminalSaver.scr` rotates through all of them, `TerminalSaver-forest.scr` shows only the forest, `TerminalSaver-koi-rain.scr` rotates those two. The copies are identical inside, so renaming one is enough.
 
 Build and install, on Windows:
 
@@ -168,7 +169,7 @@ Build and install, on Windows:
 tools\build_scr.bat
 ```
 
-This writes `dist\TerminalSaver.scr`. Right-click it and choose Install (or Test). To share it, send that one file; Windows SmartScreen will warn that it is unsigned, and the recipient chooses "More info", "Run anyway".
+This writes `dist\TerminalSaver.scr` and one `dist\TerminalSaver-NAME.scr` per scene (not kept in git). Right-click one and choose Install (or Test); each installed file is a separate entry in Windows' screensaver list. To share one, send that file; Windows SmartScreen will warn that it is unsigned, and the recipient chooses "More info", "Run anyway".
 
 **Verification.** The `Player` and `Show` logic was run on Linux: 15 simulated minutes per scene at five times the normal action rate, with no exception and no growth in frame cost. The Win32 window code has **not** been run at all. It was written on Linux, so the first build on Windows is its first test.
 
