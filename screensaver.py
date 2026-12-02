@@ -86,7 +86,6 @@ ACTIONS = {
         (2, "key", "w"),
         LEVEL,
     ],
-    "kitten": [(4, "click", 1), (3, "click", 2), (2, "key", "s"), (1, "key", "t"), (3, "key", "m"), LEVEL],
 }
 DEFAULT_ACTIONS = [(3, "click", 1), (1, "click", 2)]
 
