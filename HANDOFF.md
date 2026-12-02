@@ -6,7 +6,7 @@ Source folder: `C:\Users\meliksah.sagun\Desktop\CLAUDE\TerminalSaver`
 
 ## What it is
 
-A full-screen terminal animation with ten interactive scenes, drawn with ASCII characters and 24-bit colour. The left and right arrow keys switch scenes; each scene reacts to the mouse and a few keys.
+A full-screen terminal animation with eleven interactive scenes, drawn with ASCII characters and 24-bit colour. The left and right arrow keys switch scenes; each scene reacts to the mouse and a few keys.
 
 - Python 3.10, standard library only. No third-party packages at run time.
 - Runs on Windows 10 consoles (developed on build 17763) and is written to run on Linux/macOS terminals too.
@@ -18,7 +18,7 @@ Read this before trusting anything below.
 
 | Checked | How |
 |---|---|
-| Every scene renders frames of the right size, printable ASCII only, at 10x4, 37x11 and 200x55 | `--bench`, all ten pass |
+| Every scene renders frames of the right size, printable ASCII only, at 10x4, 37x11 and 200x55 | `--bench`, all eleven pass |
 | No exceptions under random sizes, resizes, clicks and keys | per-scene fuzz runs during development (scripts were not kept) |
 | Frame cost | 5 to 12 ms per frame at 200x55 |
 | Scene switching keeps state and survives size changes | simulated cycle through all ten at changing sizes |
@@ -130,6 +130,7 @@ Draw mode cost 2 to 9 ms per frame at 200x55 in testing. Campfire's flame drawin
 | `deepsea` | `DeepSea` | Dark banded water, light shafts, pulsing jellyfish, fish schools, anglerfish, kelp, vent, whale or submarine | up/down depth, click jellyfish or bubbles, right-click sonar ping, `w` whale, `s` submarine |
 | `balloons` | `Balloons` | Sunrise sky, striped hot air balloons with burners, fields, windmill, river, sheep, banner plane | up/down wind, click launch or burner, right-click land or birds, `t` time of day |
 | `train` | `NightTrain` | Compartment window with parallax landscape in ring buffers; bridges, tunnels, stations, oncoming trains | up/down speed, click wipe or fog, right-click whistle, `t` `s` `b` `x` `r` `f` events |
+| `forest` | `Forest` | Misty daytime forest: layered trunks, light shafts, falling leaves; deer, rabbits, squirrels, a fox, a hedgehog and a woodpecker come and go | up/down mist, click rustle, right-click acorn, `d` `r` `f` `s` `h` animals, `b` birds, `w` breeze |
 
 Some scenes accept a few more keys than fit in the banner; each scene's module docstring lists them. Several drop their larger props on small terminals (for example the night train shows only glass below 28x12).
 
@@ -160,6 +161,7 @@ python tools/make_backdrop.py <mod folder>
 - **Exit.** Any key, click, wheel turn or mouse movement of more than 10 pixels closes it.
 - **Switches.** `/s` or nothing runs it, `/p <hwnd>` draws in the preview box of Screen Saver Settings, `/c` says there are no settings.
 - No banner, code panel or draw mode.
+- **One file per scene.** The file's own name picks the scenes: `TerminalSaver.scr` rotates through all of them, `TerminalSaver-forest.scr` shows only the forest, `TerminalSaver-koi-rain.scr` rotates those two. The copies are identical inside, so renaming one is enough.
 
 Build and install, on Windows:
 
@@ -167,7 +169,7 @@ Build and install, on Windows:
 tools\build_scr.bat
 ```
 
-This writes `dist\TerminalSaver.scr`. Right-click it and choose Install (or Test). To share it, send that one file; Windows SmartScreen will warn that it is unsigned, and the recipient chooses "More info", "Run anyway".
+This writes `dist\TerminalSaver.scr` and one `dist\TerminalSaver-NAME.scr` per scene (not kept in git). Right-click one and choose Install (or Test); each installed file is a separate entry in Windows' screensaver list. To share one, send that file; Windows SmartScreen will warn that it is unsigned, and the recipient chooses "More info", "Run anyway".
 
 **Verification.** The `Player` and `Show` logic was run on Linux: 15 simulated minutes per scene at five times the normal action rate, with no exception and no growth in frame cost. The Win32 window code has **not** been run at all. It was written on Linux, so the first build on Windows is its first test.
 

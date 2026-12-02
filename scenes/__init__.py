@@ -3,7 +3,7 @@
 import importlib
 
 # Order the arrow keys cycle through.
-ORDER = ["koi", "rain", "snow", "campfire", "space", "lighthouse", "sakura", "deepsea", "balloons", "train"]
+ORDER = ["koi", "rain", "snow", "campfire", "space", "lighthouse", "sakura", "deepsea", "balloons", "train", "forest"]
 
 
 def load():

@@ -5,6 +5,11 @@ Build it into TerminalSaver.scr with tools/build_scr.bat. Windows starts a .scr 
 /s (run), /p <window> (draw inside the preview box of Screen Saver Settings) or
 /c (settings; there are none). With no argument it runs.
 
+The file's own name picks the scenes. TerminalSaver.scr rotates through all of
+them; a copy named after a scene, such as TerminalSaver-forest.scr, shows only
+that one, and TerminalSaver-koi-rain.scr rotates those two. The build script
+makes one copy per scene, so each appears on its own in Windows' list.
+
 Nobody is at the keyboard, so a Player presses each scene's keys and clicks for it.
 Any real key, click or mouse movement closes the screensaver.
 
@@ -12,7 +17,9 @@ Standard library only. The Show and Player classes are plain Python and run anyw
 only run_windows() touches Win32, through ctypes.
 """
 
+import os
 import random
+import re
 import sys
 import time
 
@@ -72,6 +79,18 @@ ACTIONS = {
         (1, "key", "f"),
         (1, "key", "l"),
         (1, "key", " "),
+        LEVEL,
+    ],
+    "forest": [
+        (2, "click", 1),
+        (2, "click", 2),
+        (2, "key", "d"),
+        (2, "key", "r"),
+        (1, "key", "f"),
+        (2, "key", "s"),
+        (1, "key", "h"),
+        (2, "key", "b"),
+        (2, "key", "w"),
         LEVEL,
     ],
 }
@@ -175,6 +194,18 @@ class Show:
             fgs = [[dim[c] for c in row] for row in fgs]
             bgs = [[dim[c] for c in row] for row in bgs]
         return chars, fgs, bgs
+
+
+def pick_scenes(path, found):
+    """Return the scenes named in a file name, or all of them when it names none.
+
+    found is [(name, sceneClass)]. A name counts when it stands alone between
+    punctuation: "TerminalSaver-koi.scr" names koi, "Koikeeper.scr" does not.
+    """
+    stem = os.path.splitext(os.path.basename(path))[0].lower()
+    words = re.split(r"[^a-z0-9]+", stem)
+    named = [entry for entry in found if entry[0] in words]
+    return named or list(found)
 
 
 def parse_args(args):
@@ -397,7 +428,12 @@ def run_windows(mode, parent):
     windowClass.lpszClassName = "TerminalSaverWindow"
     user32.RegisterClassW(ctypes.byref(windowClass))
 
-    found = scenes.load()
+    # Windows often starts a screensaver by its short name (TERMIN~1.SCR); ask for the real one.
+    path = sys.executable if getattr(sys, "frozen", False) else sys.argv[0]
+    full = ctypes.create_unicode_buffer(1024)
+    if kernel32.GetLongPathNameW(path, full, 1024):
+        path = full.value
+    found = pick_scenes(path, scenes.load())
     random.shuffle(found)
     if preview:
         box = wt.RECT()
