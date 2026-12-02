@@ -1,7 +1,7 @@
 """Lighthouse: a side view of a rocky coast at night.
 
 A striped lighthouse stands on a cliff beside the keeper's cottage and sweeps
-its beam around, lighting the sea, the spray, the fog and the clouds it passes.
+its beam around level, lighting the sea, the spray and the fog it passes.
 Waves roll in toward the rocks in several depth layers and throw spray where
 they break, the moon sits behind drifting clouds and lays a shimmering path on
 the water, a ship crosses the horizon, a fishing boat and a buoy ride the swell,
@@ -1119,8 +1119,11 @@ class Lighthouse(Scene):
         lx = self.lamp[0] + 0.5
         ly = self.lamp[1] * 2 + 1.0
         ca, sa = math.cos(self.beamAngle), math.sin(self.beamAngle)
+        # The lamp turns level, like a real one. From the side that is a beam that reaches
+        # out left or right and shortens as it swings round; it only ever dips, a little
+        # always and more as it comes toward us across the water, and never climbs the sky.
         dx = self.cols * 0.85 * ca
-        dy = (self.rows - self.lamp[1]) * 1.8 * sa
+        dy = (self.rows - self.lamp[1]) * (0.1 + 0.45 * max(0.0, sa))
         length = math.hypot(dx, dy) or 1.0
         nx, ny = -dy / length, dx / length
         spread = length * 0.075 + 1.0
