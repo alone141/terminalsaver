@@ -150,6 +150,27 @@ Some scenes accept a few more keys than fit in the banner; each scene's module d
 python tools/make_backdrop.py <mod folder>
 ```
 
+## Windows screensaver
+
+`screensaver.py` shows the same scenes as a real Windows screensaver: a borderless window on every monitor, drawn with GDI through `ctypes` (still standard library only). The scene files are untouched.
+
+- **Self-playing.** Nobody is at the keyboard, so a `Player` presses each scene's keys and clicks random cells every 4 to 11 seconds, from the per-scene `ACTIONS` table. Level keys (up/down) stay within one step of the scene's starting level.
+- **Rotation.** `Show` plays the scenes in a shuffled order, 90 seconds each, fading through black. Each monitor starts at a different point in the order. A scene keeps its state between visits.
+- **Grid.** About 54 text rows on any resolution, in Consolas; the font size follows the screen height.
+- **Exit.** Any key, click, wheel turn or mouse movement of more than 10 pixels closes it.
+- **Switches.** `/s` or nothing runs it, `/p <hwnd>` draws in the preview box of Screen Saver Settings, `/c` says there are no settings.
+- No banner, code panel or draw mode.
+
+Build and install, on Windows:
+
+```text
+tools\build_scr.bat
+```
+
+This writes `dist\TerminalSaver.scr`. Right-click it and choose Install (or Test). To share it, send that one file; Windows SmartScreen will warn that it is unsigned, and the recipient chooses "More info", "Run anyway".
+
+**Verification.** The `Player` and `Show` logic was run on Linux: 15 simulated minutes per scene at five times the normal action rate, with no exception and no growth in frame cost. The Win32 window code has **not** been run at all. It was written on Linux, so the first build on Windows is its first test.
+
 ## Building the exe
 
 PyInstaller 6.22.3 was already installed on the development machine.
