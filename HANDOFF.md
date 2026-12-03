@@ -153,7 +153,7 @@ python tools/make_backdrop.py <mod folder>
 
 ## Windows screensaver
 
-`screensaver.py` shows the same scenes as a real Windows screensaver: a borderless window on every monitor, drawn with GDI through `ctypes` (still standard library only). The scene files are untouched.
+`screensaver.py` shows the same scenes as a real Windows screensaver: a borderless window on every monitor, drawn with GDI through `ctypes` (still standard library only; the window code is in `winscreen.py`). The scene files are untouched.
 
 - **Self-playing.** Nobody is at the keyboard, so a `Player` presses each scene's keys and clicks random cells every 4 to 11 seconds, from the per-scene `ACTIONS` table. Level keys (up/down) stay within one step of the scene's starting level.
 - **Rotation.** `Show` plays the scenes in a shuffled order, 90 seconds each, fading through black. Each monitor starts at a different point in the order. A scene keeps its state between visits.
@@ -171,7 +171,25 @@ tools\build_scr.bat
 
 This writes `dist\TerminalSaver.scr` and one `dist\TerminalSaver-NAME.scr` per scene (not kept in git). Right-click one and choose Install (or Test); each installed file is a separate entry in Windows' screensaver list. To share one, send that file; Windows SmartScreen will warn that it is unsigned, and the recipient chooses "More info", "Run anyway".
 
-**Verification.** The `Player` and `Show` logic was run on Linux: 15 simulated minutes per scene at five times the normal action rate, with no exception and no growth in frame cost. The Win32 window code has **not** been run at all. It was written on Linux, so the first build on Windows is its first test.
+**Verification.** The `Player` and `Show` logic was run on Linux: 15 simulated minutes per scene at five times the normal action rate, with no exception and no growth in frame cost. The screensaver was then built and confirmed working on Windows by the owner.
+
+## Windows wallpaper
+
+`wallpaper.py` plays a scene behind the desktop icons, as animated wallpaper. It shares the screensaver's drawing code (`winscreen.py`) and its `Show` and `Player`.
+
+- **One file per scene**, picked by the file's name exactly as for the screensaver: `TerminalWallpaper.exe` rotates through all, `TerminalWallpaper-forest.exe` shows the forest. Starting one while another runs replaces it.
+- **Notification-area icon.** Right-click for Pause, Next scene (when it has more than one), Start with Windows (a per-user `Run` registry entry, off until chosen) and Quit. The icon's tooltip names the scenes and which desktop layout was found.
+- **Pauses by itself** on a monitor whose desktop is hidden by a maximised or full-screen window in front. 15 frames a second on mains power, 8 on battery.
+- **Behind the icons.** Windows has no supported way to do this. `find_layer()` sends the undocumented message `0x052C` to `Progman` and then handles three layouts: a separate top-level `WorkerW` layer (Windows 10, early Windows 11; tooltip says "layer window"), icons and layer both inside `Progman` (Windows 11 24H2 and later; "inside desktop", using a layered child placed directly beneath the icons), and anything else ("fallback").
+- **Survives Explorer restarting** and display changes by rebuilding its windows. On quit it asks Windows to repaint its own wallpaper.
+
+```text
+tools\build_wallpaper.bat
+```
+
+This writes `dist\TerminalWallpaper.exe` and one `dist\TerminalWallpaper-NAME.exe` per scene (not kept in git).
+
+**Verification.** Every line of the window code for the screensaver and the wallpaper was run on Linux against stand-in Windows libraries (all three layouts, an Explorer restart, the tray menu). That shows the code runs, not that Windows behaves as assumed. The wallpaper has **not** been run on Windows; the 24H2 layout in particular is written from memory of how other wallpaper programs handle it. The screensaver was confirmed working on Windows before its window code moved into `winscreen.py`, and has not been rebuilt since.
 
 ## Building the exe
 
