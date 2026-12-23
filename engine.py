@@ -50,6 +50,9 @@ class Scene:
 
     name = "scene"
     keys = ""
+    # (width, height) of one character cell in pixels, set before resize() by a
+    # host that can draw graphics(); None in a terminal.
+    cell = None
 
     def __init__(self, rng):
         """rng is a random.Random; use it for all randomness."""
@@ -74,6 +77,28 @@ class Scene:
         The engine may modify the returned lists.
         """
         raise NotImplementedError
+
+    def graphics(self):
+        """Optional: shapes and text to draw in pixels over the frame compose() just returned.
+
+        Only called while `cell` is set, right after compose(). Positions are pixels
+        from the top left of the grid, so cell (col, row) starts at (col * cell[0],
+        row * cell[1]). Colours are 0xAARRGGBB. Each item is one of:
+
+          ("rect", x, y, wide, tall, colour)
+          ("line", x0, y0, x1, y1, colour, width)      round ends
+          ("disc", x, y, radius, colour)
+          ("ring", x, y, radius, colour, width)
+          ("poly", [(x, y), ...], colour)              filled
+          ("path", [(x, y), ...], colour, width)       closed outline
+          ("glow", x, y, radiusX, radiusY, colour)     soft light, full at the middle
+          ("text", x, baseline, [(string, colour), ...], size, align, bold)
+
+        Text is one line of runs set end to end; align 0 starts it at x, 1 centres
+        it on x, 2 ends it at x; size is the height of the font's em in pixels.
+        A scene must still read well without it: a terminal never draws it.
+        """
+        return []
 
     def key(self, key):
         """Handle a key: a lowercase character, or "up" / "down"."""
