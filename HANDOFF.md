@@ -6,7 +6,7 @@ Source folder: `C:\Users\meliksah.sagun\Desktop\CLAUDE\TerminalSaver`
 
 ## What it is
 
-A full-screen terminal animation with eleven interactive scenes, drawn with ASCII characters and 24-bit colour. The left and right arrow keys switch scenes; each scene reacts to the mouse and a few keys.
+A full-screen terminal animation with seventeen interactive scenes, drawn with ASCII characters and 24-bit colour. The left and right arrow keys switch scenes; each scene reacts to the mouse and a few keys.
 
 - Python 3.10, standard library only. No third-party packages at run time.
 - Runs on Windows 10 consoles (developed on build 17763) and is written to run on Linux/macOS terminals too.
@@ -18,7 +18,7 @@ Read this before trusting anything below.
 
 | Checked | How |
 |---|---|
-| Every scene renders frames of the right size, printable ASCII only, at 10x4, 37x11 and 200x55 | `--bench`, all eleven pass |
+| Every scene renders frames of the right size, printable ASCII only, at 10x4, 37x11 and 200x55 | `--bench`, all seventeen pass |
 | No exceptions under random sizes, resizes, clicks and keys | per-scene fuzz runs during development (scripts were not kept) |
 | Frame cost | 5 to 12 ms per frame at 200x55 |
 | Scene switching keeps state and survives size changes | simulated cycle through all ten at changing sizes |
@@ -68,6 +68,7 @@ class Scene:
     def key(self, key)                 # a lowercase character, or "up" / "down"
     def click(self, col, row, button)  # cell coordinates; button 1 = left, 2 = right
     def features(self)                 # optional: elements for draw mode, see below
+    def graphics(self)                 # optional: shapes and text in pixels over the frame, see below
 ```
 
 Rules a scene must follow:
@@ -76,6 +77,21 @@ Rules a scene must follow:
 - Never raise at any size, down to 1x1. `resize()` may be called repeatedly with the same or a new size; clicks can land anywhere.
 - Scenes never receive left, right, Tab, `p`, `h`, `?`, `q`, Esc. Everything else, including space, reaches `key()`.
 - Budget at 200x55: under about 15 ms per frame and about 60 000 output bytes per frame.
+
+**Graphics.** A host that can draw in pixels (only the Windows screensaver) sets `scene.cell` to the `(width, height)` of one character cell before `resize()`, and after each `compose()` calls `graphics()` and draws the list it returns over the frame. In a terminal `cell` stays `None` and `graphics()` is never called, so a scene must show the same information in characters there. Positions are pixels from the top left of the grid; colours are `0xAARRGGBB`. The items:
+
+```python
+("rect", x, y, wide, tall, colour)
+("line", x0, y0, x1, y1, colour, width)        # round ends
+("disc", x, y, radius, colour)
+("ring", x, y, radius, colour, width)
+("poly", [(x, y), ...], colour)                # filled
+("path", [(x, y), ...], colour, width)         # closed outline
+("text", x, baseline, [(string, colour), ...], size, align, bold)
+("glow", x, y, radiusX, radiusY, colour)       # soft light, alpha is its strength in the middle
+```
+
+Text is one line of runs set end to end: `align` 0 starts it at `x`, 1 centres it, 2 ends it there, and `size` is the em height in pixels. The face is not the scene's choice (see the screensaver). Digits are not all one width, so a number that changes every frame is best set one digit per item. A glow costs by its area: one half the screen wide is about 3 ms, so keep the big ones few. Only the starship scene uses this, for its telemetry strip and for the light of the sun, the flames and the lamps.
 
 ## Engine behaviour worth copying
 
@@ -131,6 +147,12 @@ Draw mode cost 2 to 9 ms per frame at 200x55 in testing. Campfire's flame drawin
 | `balloons` | `Balloons` | Sunrise sky, striped hot air balloons with burners, fields, windmill, river, sheep, banner plane | up/down wind, click launch or burner, right-click land or birds, `t` time of day |
 | `train` | `NightTrain` | Compartment window with parallax landscape in ring buffers; bridges, tunnels, stations, oncoming trains | up/down speed, click wipe or fog, right-click whistle, `t` `s` `b` `x` `r` `f` events |
 | `forest` | `Forest` | Misty daytime forest: layered trunks, light shafts, falling leaves; deer, rabbits, squirrels, a fox, a hedgehog and a woodpecker come and go | up/down mist, click rustle, right-click acorn, `d` `r` `f` `s` `h` animals, `b` birds, `w` breeze |
+| `war` | `War` | Medieval siege: a host musters, trades arrow volleys and trebuchet stones with a castle, meets a sortie in melee, then one of ten endings plays (stormed, repelled, relief riders, truce, single combat won by either side, downpour, nightfall, dragon, crows) | click volley, right-click stone, `v` volley, `t` trebuchet, `e` end the battle now, `n` new battle |
+| `constantinople` | `Constantinople` | The last night of the 1453 siege, seen from the Ottoman camp: the Theodosian walls, Hagia Sophia, the Golden Horn and its chain, ships on the ridge, the great bombard, janissaries at the breach and the ladders. One of six stories is the climax (the bombard opens the wall, the ships reach the Horn, the Kerkoporta is open, the eclipse and the light leaving the dome, the emperor's last charge, Giustiniani carried off); the city falls at dawn | click arrows from the wall, right-click or `b` bombard, `e` climax now, `n` new night |
+| `modern` | `ModernWar` | A river crossing fought over one bridge between two invented forces: tanks, guns, infantry in bounds, helicopters, jets, tracers and flares, with a ruined town on the far bank. One of eight endings plays (breakthrough, held, air strike, counterattack, bridge blown, paratroops, ceasefire, stalemate) | click shell, right-click jet, `f` flare, `e` ending now, `n` new battle |
+| `dogfight` | `Dogfight` | A fight between two invented sides' propeller fighters over a sliding coastline that never ends: planes steer themselves onto each other's tails, fire tracers, trail smoke, burn, go down, and pilots bail out; fresh fighters keep arriving and the luck drifts between the sides. Guns on the land and ships on the water put flak up at enemies overhead. Every 14 to 24 s one event: a bomber raid from either side, a flight of five, a pair of aces, a weather front, or the light moving on. Sets `wantRows = 96`, so the screensaver gives it a finer grid; it scales every distance by rows / 54 and uses larger drawings with sixteen headings from 76 rows up | click flak burst, right-click send a fighter, `e` next event now, `n` new sky |
+| `summit` | `Summit` | The view up a snowy ridge from on it: the crest runs from the bottom of the screen to a shoulder and along the skyline to the summit at the upper right, with a shadowed face, far ranges and valley cloud to the left. The sun comes up behind the mountain with its rays out, crosses a deep blue sky and sets beyond the far ranges; dusk turns the snow pink, and night brings a moon, stars and headlamps. Wind blows snow off the summit ridge, the snow glints, birds cross. Roped teams of climbers walk in from the foreground, large and seen from behind, shrink with distance as they follow the trail, cross the skyline, stand on the summit by their flag and come back down. After three to eight quiet minutes it erupts: it rumbles and sheds avalanches while the climbers hurry down, the summit is blown off, boulders come down the face, lava fountains and runs down the gullies toward the viewer, the snow melts from the top down, an ash cloud with lightning spreads and ash falls; then the lava crusts over, a blizzard brings the snow back, the crater fills and the climbers return | click avalanche, right-click sends a team up, `e` or space erupts now, `n` new mountain |
+| `starship` | `Starship` | One loop of the Starship system seen from the side, cut from camera to camera like a launch broadcast, with its strip of telemetry along the bottom: for the booster on the left and the ship on the right the lit engines, speed, altitude, LOX and CH4 left and a small outline that leans as the craft does, with the mission clock and the event between them. The booster falls engines-first, runs its landing burn on 13 engines then 3, slides between the tower's open arms and is caught at sunrise; the arms set it on the mount; the ship crosses the night side in glowing plasma and falls into the sunrise under one unbroken camera, the glow dying and the sky turning from black to blue as it settles belly-down, then flips upright and is caught in the morning; the arms stack it; the rest of the day goes by in seconds; frost climbs the tanks under floodlights; flame deflector water, ignition in rings, liftoff before dawn, hot staging, booster flip and boostback over the curve of the Earth. All light follows from the height of the sun (`DAY`, `Light`, `Grade`), and `shot()` picks the camera. Lengths and event times are the real ones; the landing, both catches and the first ten seconds of the climb run in real time and the rest is compressed (the clock of the ship's fall eases in and out of real time), 199 s in all. The entry view and the figures of a craft out of sight are a sketch. The screensaver draws the strip and soft light in pixels through `graphics()`; a terminal gets the figures in characters at the top left. Sets `wantRows = 120` and `wantSeconds` to a whole loop | click gulls, right-click vapour, `n` or space next step, `t` telemetry |
 
 Some scenes accept a few more keys than fit in the banner; each scene's module docstring lists them. Several drop their larger props on small terminals (for example the night train shows only glass below 28x12).
 
@@ -155,12 +177,18 @@ python tools/make_backdrop.py <mod folder>
 
 `screensaver.py` shows the same scenes as a real Windows screensaver: a borderless window on every monitor, drawn with GDI through `ctypes` (still standard library only). The scene files are untouched.
 
+- **Graphics.** `Painter` draws a scene's `graphics()` with GDI+ (through `ctypes`, flat API), antialiased, in Bahnschrift (Segoe UI or Arial where that is missing). `Screen.tick` draws the text grid on one bitmap as before; when there are items it copies the rows that changed, plus the rows the items touch or touched last frame, to a second bitmap (a 32-bit DIB section, which GDI+ draws on about four times faster than a device bitmap), draws the items there and shows that. The items fade with the scene. Where GDI+ will not start, scenes get no `cell` and fall back to characters. The starship strip costs about 2 ms a frame at 1920x1080. A `glow` goes round GDI+: it is a small round picture stretched over the place with `AlphaBlend`, cut to what is on the screen.
+- **Text grid.** `Screen.draw_rows` paints the backgrounds of the changed rows as one small picture, a pixel per cell, stretched up with `StretchDIBits`, and then the text in runs of one colour on one background. Both bitmaps are DIB sections. This is about 40% faster than painting run by run, which is what makes 120 rows possible.
+- **Frame budget.** 20 frames a second leave 50 ms for the scene, the grid and the graphics together. The starship scene's heaviest stretch, liftoff, takes about 35 ms on average and 41 ms at the 95th percentile at 1920x1080 on the machine it was made on; setting the scene up takes half a second, once, while the screen is black.
+
 - **Self-playing.** Nobody is at the keyboard, so a `Player` presses each scene's keys and clicks random cells every 4 to 11 seconds, from the per-scene `ACTIONS` table. Level keys (up/down) stay within one step of the scene's starting level.
-- **Rotation.** `Show` plays the scenes in a shuffled order, 90 seconds each, fading through black. Each monitor starts at a different point in the order. A scene keeps its state between visits.
+- **Rotation.** `Show` plays the scenes in a shuffled order, 90 seconds each, fading through black. A scene class may set `wantSeconds` to stay longer (at most 300); only the starship scene does, so that a whole loop is seen. Each monitor starts at a different point in the order. A scene keeps its state between visits.
 - **Grid.** About 54 text rows on any resolution, in Consolas; the font size follows the screen height.
 - **Exit.** Any key, click, wheel turn or mouse movement of more than 10 pixels closes it.
 - **Switches.** `/s` or nothing runs it, `/p <hwnd>` draws in the preview box of Screen Saver Settings, `/c` says there are no settings.
 - No banner, code panel or draw mode.
+- **Detail.** A scene class may set `wantRows` to the full-screen row count it is drawn for (the default is `TARGET_ROWS`, 54). The screensaver picks the font to match when that scene comes on, during the fade, and resizes the scene to the new grid. The dogfight scene sets it to 96 and the starship scene to 120.
+- **Memory.** A scene with a `history` list has it loaded from and saved to `%LOCALAPPDATA%\TerminalSaver\NAME.txt`. The war scene uses this so an ending is not repeated within five locks, the constantinople scene so a story is not repeated within three, the modern scene so an ending is not repeated within four, and the dogfight scene so an event is not repeated within three. A failed read or write is ignored.
 - **One file per scene.** The file's own name picks the scenes: `TerminalSaver.scr` rotates through all of them, `TerminalSaver-forest.scr` shows only the forest, `TerminalSaver-koi-rain.scr` rotates those two. The copies are identical inside, so renaming one is enough.
 
 Build and install, on Windows:
